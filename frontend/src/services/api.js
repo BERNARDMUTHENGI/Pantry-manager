@@ -2,18 +2,14 @@ import axios from 'axios';
 
 // Determine the base URL based on environment
 const getBaseURL = () => {
-  // In production (Vercel), use relative path
+  // In production (Vercel), use the Vercel URL
   if (import.meta.env.PROD) {
+    // Use the same domain for both frontend and backend
     return '/_/backend/api';
   }
   
   // In development, use localhost
-  if (import.meta.env.DEV) {
-    return import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-  }
-  
-  // Fallback
-  return '/_/backend/api';
+  return import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 };
 
 const API = axios.create({
@@ -21,6 +17,7 @@ const API = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 30000, // 30 seconds timeout
 });
 
 // Add token to every request
@@ -42,7 +39,6 @@ API.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid
       localStorage.removeItem('token');
       window.location.href = '/login';
     }

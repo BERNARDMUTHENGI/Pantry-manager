@@ -57,6 +57,16 @@ async function connectDB() {
   return cached.conn;
 }
 
+// IMPORTANT: Connect to DB on every request
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    res.status(500).json({ error: 'Database connection failed' });
+  }
+});
+
 // Test route
 app.get('/api/test', (req, res) => {
   res.json({ message: 'API is working!' });
@@ -81,17 +91,5 @@ app.use((err, req, res, next) => {
   });
 });
 
-// For local development
-if (process.env.NODE_ENV !== 'production') {
-  const PORT = process.env.PORT || 5000;
-  app.listen(PORT, () => {
-    console.log(`✅ Server running on port ${PORT}`);
-    console.log(`📍 http://localhost:${PORT}`);
-  });
-}
-
-// For Vercel - export the app with DB connection
-module.exports = async (req, res) => {
-  await connectDB();
-  return app(req, res);
-};
+// For Vercel - export the app
+module.exports = app;
